@@ -421,6 +421,14 @@ The gaps you notice in the first hour of use, plus the safety net for the "never
   - Mention "Windows 10 1809 or later" in the install section, to match the README.
   - *Done when:* the live site says it.
 
+- [ ] **13.7 Microsoft Store (MSIX)** (L, `Services/`, Settings, new `store/` folder). The full plan is in [MICROSOFT_STORE_PLAN.md](MICROSOFT_STORE_PLAN.md).
+  - *Done when:* the MSIX passes WACK, is certified, and the Store build makes no GitHub update check.
+- [x] **13.8 Sponsor link** (S, `.github/FUNDING.yml`, Settings → About, README, site footer).
+  - Points to https://buymeacoffee.com/lucasriechelmann.
+  - **Decisions:**
+    - **A plain link that opens the browser.** There's no in-app payment, no nag and no network call, so the app stays light and the Store's commerce rules don't apply.
+    - **Settings only.** It goes in Settings, not the command bar or a startup prompt, so it never gets in the way of writing.
+
 ### Housekeeping
 
 - [ ] **H.1 Context drift check:** re-run `/onboard-repo` after each milestone above, so `CLAUDE.md` and `.claude/knowledge/` match the code.

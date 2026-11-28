@@ -34,7 +34,7 @@ Each feature, in user terms, with the code that owns it. Folder-level ownership 
 | **External changes** | Clean tabs reload silently; tabs with unsaved edits show a banner (Reload / Keep mine / Close tab) | `DocumentViewModel.CheckDisk` / `ReloadFromDisk`, the banner in `MainWindow.xaml` |
 | **Single instance** | A second launch opens its files in the running window | `Services/SingleInstance.cs`, `App.xaml.cs`, `MainWindow.OpenFromOtherInstance` |
 | **Export** | HTML file (Ctrl+Shift+E), PDF (Ctrl+P), copy as HTML (Ctrl+Shift+C); always light; status message with Open | `Services/ExportService.cs`, `preview.js` (export section), `MainWindow.ExportAsync`, `Assets/Preview/export.css` |
-| **Settings** | Theme, font, size, word wrap, line numbers, close brackets and quotes, check for updates, applied live (Ctrl+,); About |
+| **Settings** | Theme, font, size, word wrap, line numbers, close brackets and quotes, check for updates, applied live (Ctrl+,); About, plus a "Buy me a coffee" support link |
 | **Update check** | Once a day, a "Version X available" button in the command bar when GitHub has a newer release; opens the download page | `Services/UpdateService.cs`, `MainWindow` (update check section) |
 | **Accessibility** | Every button and input has a name screen readers can read; a test enforces it for all XAML | `AutomationProperties.Name` in the XAML, `tests/.../Milestone12Tests.cs` | `Services/SettingsService.cs`, `Views/SettingsWindow.*` |
 | **File association** | Register or remove "Open with" for `.md` and `.markdown`; open Default apps | `Services/FileAssociationService.cs`, the Files section of `SettingsWindow` |

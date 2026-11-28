@@ -1,0 +1,162 @@
+# Microsoft Store Publishing Plan — LightMarkdownWriter
+
+Goal: Publish **LightMarkdownWriter** for free on the Microsoft Store as an **MSIX** package so Microsoft signs it for free (no SmartScreen warnings), handles automatic updates, and makes it installable via both the Store and `winget` — while keeping existing GitHub Releases (Inno Setup installer + portable exe) working unchanged.
+
+> **Why MSIX (not the Inno Setup `.exe`):** Submitting a raw Win32 `.exe` installer to the Store requires purchasing a commercial Authenticode code-signing certificate. Submitting an **MSIX** package lets Microsoft sign it automatically for free during certification.
+
+---
+
+## Phase 1 — Partner Center Setup
+
+1. Open Partner Center and reserve the app name **`LightMarkdownWriter`** (or confirm availability and pick an exact display name).
+2. From **Product management → Product identity**, record the exact values assigned by Partner Center (needed for `AppxManifest.xml`):
+   - **Package/Identity/Name** (e.g. `<PublisherPrefix>.LightMarkdownWriter`)
+   - **Package/Identity/Publisher** (`CN=...`)
+   - **Publisher display name** (`Lucas Riechelmann Ramos`)
+3. Set pricing to **Free** and availability to **All markets** (Windows 10/11 Desktop).
+
+---
+
+## Phase 2 — Code Changes for MSIX Compatibility
+
+All Store-specific behavior should be driven by a runtime check for MSIX package identity so the same source builds cleanly for portable, Inno Setup, and Store without duplicating code.
+
+### 2.1 Add package-identity helper (`src/LightMarkdownWriter/Services/PackageIdentity.cs`)
+- Call `GetCurrentApplicationUserModelId` from `kernel32.dll` (zero NuGet dependencies):
+  - Returns `ERROR_SUCCESS (0)` + the app's AUMID (`<PackageFamilyName>!App`) when running as an MSIX package.
+  - Returns `APPMODEL_ERROR_NO_APPLICATION (15703)` when running unpackaged (portable or Inno Setup).
+- Expose:
+  - `bool IsPackaged`
+  - `string? ApplicationUserModelId`
+
+### 2.2 Disable GitHub update checks when packaged (Required by Store policy)
+Microsoft Store policy prohibits MSIX apps from prompting users to download updates outside the Store.
+- **`src/LightMarkdownWriter/Services/UpdateService.cs`**:
+  - Short-circuit `CheckAsync(...)` to return `null` immediately when `PackageIdentity.IsPackaged` is `true` (keeping a parameter/override or helper so existing unit tests stay deterministic).
+- **`src/LightMarkdownWriter/Views/SettingsWindow.xaml` & `SettingsWindow.xaml.cs`**:
+  - Give the `Updates` section header and card an `x:Name` and set `Visibility = Visibility.Collapsed` when `PackageIdentity.IsPackaged` is `true` (or replace description with *"Updates are managed automatically by the Microsoft Store."*).
+
+### 2.3 Adapt file-association UI and Default Apps link for MSIX
+In MSIX, `.md` and `.markdown` associations are declared in `AppxManifest.xml` (HKCU registry writes under `Software\Classes` are virtualized and ignored by Explorer).
+- **`src/LightMarkdownWriter/Services/FileAssociationService.cs`**:
+  - Update `OpenDefaultAppsSettings()`: when `PackageIdentity.IsPackaged` and `PackageIdentity.ApplicationUserModelId` is non-null, launch:
+    `ms-settings:defaultapps?registeredAUMID={Uri.EscapeDataString(aumid)}`
+    (falling back to `ms-settings:defaultapps`).
+  - Update `IsDefaultForMarkdown()`: when packaged, check whether the `.md` `UserChoice` `ProgId` starts with `AppX` and resolves to this app (or check via `AssocQueryString` / package family name) rather than only matching `LightMarkdownWriter.md`.
+- **`src/LightMarkdownWriter/Views/SettingsWindow.xaml` & `SettingsWindow.xaml.cs`**:
+  - When `PackageIdentity.IsPackaged` is `true`:
+    - Hide `RegisterButton` and `UnregisterButton` (Windows registers/unregisters `.md` and `.markdown` automatically on MSIX install/uninstall).
+    - Update `AssociationStatus.Text` to reflect whether LightMarkdownWriter is currently the default or available in *"Open with"*, directing the user to **Open Default apps**.
+- Keep existing `FileAssociationService` unit tests passing unchanged (unpackaged behavior untouched).
+
+### 2.4 Verify WebView2, single-instance, and jump list under MSIX
+- **WebView2 cache (`%LOCALAPPDATA%\LightMarkdownWriter\WebView2`)**: MSIX transparently redirects `%LOCALAPPDATA%` writes into `%LOCALAPPDATA%\Packages\<PFN>\LocalCache\Local\LightMarkdownWriter\WebView2`. Verify preview rendering, PDF export, and copy-as-HTML work with no permission errors.
+- **Single-instance (`Services/SingleInstance.cs`)**: Uses `Local\LightMarkdownWriter-...` mutex and `NamedPipeServerStream` (`PipeOptions.CurrentUserOnly`). Works under `runFullTrust`; verify double-clicking a second `.md` file opens a new tab in the running window and brings it to the foreground.
+- **Taskbar Jump List (`Services/TaskbarJumpList.cs`)**: Verify recent files open correctly when clicked from the taskbar under MSIX; guard against any COM exception if Windows restricts jump-list paths.
+
+### 2.5 User data under MSIX (the "never lose user text" rule)
+`settings.json`, `session.json`, `backups\`, `recent.json` and `crash.log` all live in `%LOCALAPPDATA%\LightMarkdownWriter\` (`SettingsService`, `SessionService`, `RecentFilesService`, `CrashLog`). Under MSIX, new files there are redirected to the package's private `LocalCache`, which has two consequences:
+- **Uninstalling the Store app deletes the session and the backups of unsaved tabs.** The Inno Setup uninstaller deliberately keeps them (PLAN 13.6). Mention this in the Store description or FAQ, and check it in Phase 4.
+- **Switching from the installer or portable build to the Store build** may not carry the old tabs and settings over. Test both directions on one machine. If they don't carry over, either read the unredirected folder once on first run, or document it.
+- Changes here need a verified close-and-reopen run (CLAUDE.md rule).
+
+### 2.6 Support link
+Settings → About has a **Buy me a coffee** link (https://buymeacoffee.com/lucasriechelmann). It's a plain link that opens the browser, with no in-app purchase, so it's fine for a free non-game Store app. Mention it in the certification notes (Phase 5.3) so the reviewer isn't surprised.
+
+---
+
+## Phase 3 — MSIX Packaging & Build Pipeline
+
+Windows SDK `makeappx.exe` (already installed under `C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\`) can pack directly from a self-contained publish folder — no `.wapproj` required.
+
+### 3.1 Add a Store publish profile (`src/LightMarkdownWriter/Properties/PublishProfiles/win-x64-store.pubxml`)
+Unlike `win-x64-installer.pubxml` (which uses single-file self-extract), MSIX already compresses the package and runs files directly from `WindowsApps`:
+- `Configuration = Release`
+- `RuntimeIdentifier = win-x64`
+- `SelfContained = true`
+- `PublishSingleFile = false`
+- `PublishReadyToRun = true`
+- `DebugType = none`
+- `PublishReferencesDocumentationFiles = false`
+- `PublishDir = artifacts\store-publish\`
+
+### 3.2 Generate MSIX visual assets (`store/Assets/`)
+Extend `tools/make-icon.ps1` (or add `store/make-store-assets.ps1`) to render clean PNGs from the app icon design:
+- `StoreLogo.png` (50×50, plus `scale-200` 100×100)
+- `Square44x44Logo.png` (44×44, plus `scale-200` 88×88, `targetsize-24_altform-unplated` 24×24, `targetsize-48_altform-unplated` 48×48)
+- `Square150x150Logo.png` (150×150, plus `scale-200` 300×300)
+- `Wide310x150Logo.png` (310×150, plus `scale-200` 620×300)
+- Optional document icon `MarkdownFile.png` for `.md` / `.markdown` file association
+
+### 3.3 Add `store/AppxManifest.xml` template
+Key manifest elements:
+- `<Identity Name="..." Publisher="CN=..." Version="1.2.0.0" ProcessorArchitecture="x64" />`
+  - **Version rule:** Must be 4 parts ending in `.0` (`<Version>.0` from `LightMarkdownWriter.csproj`), because Microsoft Store reserves the 4th segment.
+- `<TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />`
+  - Matches README's Windows 10 1809 minimum; `MaxVersionTested` ensures `registeredAUMID` works reliably on Windows 11.
+- `<Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>`
+- `<Application Id="App" Executable="LightMarkdownWriter.exe" EntryPoint="Windows.FullTrustApplication">`
+- `<uap:Extension Category="windows.fileTypeAssociation">` declaring:
+  - `Name="markdown"`
+  - `DisplayName="Markdown document"`
+  - `<uap:SupportedFileTypes>`: `.md`, `.markdown`
+  - `<uap:Logo>Assets\MarkdownFile.png</uap:Logo>` (or `Assets\Square44x44Logo.png`)
+
+### 3.4 Add `store/build-msix.ps1`
+Automate the full local & release build:
+1. Run `dotnet test`.
+2. Read `<Version>` from `src/LightMarkdownWriter/LightMarkdownWriter.csproj` and format `<Version>.0`.
+3. Run `dotnet publish src/LightMarkdownWriter -p:PublishProfile=win-x64-store`.
+4. Stage `artifacts/msix-stage/`:
+   - Copy publish output, `LICENSE`, and `store/Assets/`.
+   - Render `AppxManifest.xml` with version + identity values.
+   - Generate `resources.pri` using `makepri.exe` (if scaled/unplated assets are included).
+5. Pack with `makeappx.exe pack /d artifacts/msix-stage /p artifacts/store/LightMarkdownWriter-<version>-x64.msix /o`.
+6. Support optional `-LocalTestSign` flag (signs with a local self-signed dev cert via `signtool.exe` for sideloading only — **never** upload the self-signed cert requirement as a blocker; Partner Center re-signs MSIX packages automatically).
+
+---
+
+## Phase 4 — Local Testing & Certification Verification
+
+Before uploading to Partner Center, sideload the locally signed `.msix` on Windows 11 and test:
+- [ ] Clean install via double-click / `Add-AppxPackage`.
+- [ ] Launch from Start Menu; verify title bar icon, taskbar icon, Mica backdrop, and light/dark theme.
+- [ ] Editor + WebView2 live preview: GFM tables, alerts, KaTeX math, Mermaid diagram, highlight.js copy button, two-way scroll sync.
+- [ ] Export standalone HTML, Export PDF, and Copy as HTML.
+- [ ] Open `.md` and `.markdown` files via Explorer *"Open with"* and double-click (after setting default in Windows Settings).
+- [ ] Click **Settings → Open Default apps** — verify Windows 11 opens straight to LightMarkdownWriter's Default Apps page.
+- [ ] Confirm **Register / Remove** buttons and **Check for updates** are hidden/disabled in Settings, and no GitHub network call is made on startup.
+- [ ] Double-click a second `.md` file while running — verify single-instance opens a new tab and focuses the existing window.
+- [ ] Close with unsaved text and reopen — verify session/backup restore works.
+- [ ] Run **Windows App Certification Kit (WACK)** against the installed package and confirm all tests pass.
+- [ ] Click **Settings → Buy me a coffee** and verify it opens the page in the default browser.
+- [ ] Install the Inno Setup build first, then the Store build (and the other way round). Note whether tabs and settings carry over (see 2.5).
+- [ ] Uninstall and verify Start menu entry and `.md` *"Open with"* entry are cleanly removed.
+
+---
+
+## Phase 5 — Store Listing Assets & Privacy Policy
+
+1. **Privacy Policy (`docs/privacy.html`)**:
+   - Add a short, clear static page served via existing GitHub Pages (`https://lucasriechelmann.github.io/LightMarkdownWriter/privacy.html`):
+     - States that the app collects no analytics or telemetry, has no account, and stores all settings and backups locally on the user's device.
+     - **It must not say "zero network requests."** The preview loads remote images that a document links to (the CSP allows `img-src https: http:`), and the support link opens the browser. Say instead that the app makes no network requests of its own in the Store build (the update check is off), and that images a document links to are loaded from their hosts, the same as in a browser.
+2. **Screenshots** (1366×768 or 1920×1080 PNG):
+   - Reuse/refresh `docs/screenshot.png` (side-by-side editor + GitHub preview) and add 2–3 more (dark mode with Mermaid/KaTeX, heading outline/find-replace, Settings with Windows 11 Mica).
+3. **Store listing copy**:
+   - **Category:** Productivity (or Developer tools)
+   - **Short description:** Fast, native Windows 11 Markdown editor with live GitHub-style preview, offline Mermaid/KaTeX, and crash-safe tabs.
+   - **Keywords (up to 7):** `markdown`, `markdown editor`, `markdown preview`, `github markdown`, `md editor`, `mermaid`, `writing`
+   - **Notes for certification:** Mention that `runFullTrust` is used because this is a .NET 10 WPF desktop editor that opens/saves user-selected local `.md` files and exports HTML/PDF. Also mention that Settings → About links to an external donation page (Buy Me a Coffee), and that nothing is sold in the app.
+4. **Age rating:** Complete the IARC questionnaire (no user-generated online content, no purchases, no ads → Everyone / 3+).
+
+---
+
+## Phase 6 — Submit & Ongoing Releases
+
+1. Upload `artifacts/store/LightMarkdownWriter-<version>-x64.msix` in Partner Center and submit for certification (typically 1–3 business days).
+2. Once live, add a **"Get it from Microsoft"** badge to `README.md` and `docs/index.html` alongside the GitHub Releases links.
+3. For future releases:
+   - Bump `<Version>` in `src/LightMarkdownWriter/LightMarkdownWriter.csproj`.
+   - Build GitHub Release (`installer/build-installer.ps1` + portable exe) and Store MSIX (`store/build-msix.ps1`).
+   - Upload the new `.msix` in Partner Center (or later automate via `msstore-cli`).

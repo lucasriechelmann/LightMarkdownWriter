@@ -156,6 +156,17 @@
                     </ui:CardControl.Header>
                     <ui:HyperlinkButton Content="GitHub" NavigateUri="https://github.com/lucasriechelmann/LightMarkdownWriter" />
                 </ui:CardControl>
+                <ui:CardControl Icon="{ui:SymbolIcon Heart24}">
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Support LightMarkdownWriter" />
+                            <TextBlock Style="{StaticResource CardDescription}"
+                                       Text="It's free and always will be. If it saves you time, you can buy me a coffee." />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:HyperlinkButton Content="Buy me a coffee" NavigateUri="https://buymeacoffee.com/lucasriechelmann"
+                                        AutomationProperties.Name="Buy me a coffee (opens in your browser)" />
+                </ui:CardControl>
             </StackPanel>
         </ScrollViewer>
     </Grid>

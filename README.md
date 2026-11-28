@@ -130,6 +130,10 @@ To reset the app, delete the folder while the app is closed.
 
 [PLAN.md](PLAN.md) has the design notes and the reasons behind the less obvious choices.
 
+## Support
+
+LightMarkdownWriter is free. If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/lucasriechelmann).
+
 ## License
 
 [MIT](LICENSE)
