@@ -11,11 +11,11 @@ Goal: Publish **LightMarkdownWriter** for free on the Microsoft Store as an **MS
 | 1. Partner Center | **Done.** Name reserved: "Light Markdown Writer" (the manifest DisplayName matches it). The identity is in `store/identity.json`: Store ID `9NDKB7C5KLTW`, PFN `57690riechelmann.LightMarkdownWriter_gvpnmk4ykwk7y`. Still to set: pricing (Free) and markets. |
 | 2. Code changes | **Done:** 2.1–2.3 and 2.6. 2.4 and 2.5 were partly checked with a Developer Mode install. |
 | 3. Packaging | **Done:** `win-x64-store.pubxml`, `store/AppxManifest.xml`, `store/Assets/` (18 logos), `store/build-msix.ps1`. |
-| 4. Testing | **Partly done.** The app installs and launches from Start, restores the session, and Settings shows the Store-only version (no Updates, no Register/Remove, "(Microsoft Store)" in About). The rest of the checklist is open, including WACK. |
+| 4. Testing | **Partly done** (manual checks on 2026-11-28 passed: install, Start, preview, PDF/HTML, Open with, Default apps, Settings). The app installs and launches from Start, restores the session, and Settings shows the Store-only version (no Updates, no Register/Remove, "(Microsoft Store)" in About). WACK: warning only (an optional test plus DPI, which is now fixed). The rest of the checklist is open. |
 | 5. Listing and privacy | To do. |
 | 6. Submission | To do. |
 
-Build and install for testing: `./store/build-msix.ps1 -Install`. Remove: `Get-AppxPackage *LightMarkdownWriter* | Remove-AppxPackage`.
+Build and install for testing: `./store/build-msix.ps1 -Install`. Don't double-click the `.msix`: it's unsigned on purpose (Partner Center signs it), so App Installer refuses it with 0x800B010A. `-Install` registers the staged folder instead, which needs Developer Mode but no certificate. Remove: `Get-AppxPackage *LightMarkdownWriter* | Remove-AppxPackage`.
 
 ---
 
@@ -132,21 +132,35 @@ Automate the full local & release build:
 ## Phase 4 — Local Testing & Certification Verification
 
 Before uploading to Partner Center, sideload the locally signed `.msix` on Windows 11 and test:
-- [ ] Clean install via double-click / `Add-AppxPackage`.
-- [ ] Launch from Start Menu; verify title bar icon, taskbar icon, Mica backdrop, and light/dark theme.
-- [ ] Editor + WebView2 live preview: GFM tables, alerts, KaTeX math, Mermaid diagram, highlight.js copy button, two-way scroll sync.
-- [ ] Export standalone HTML, Export PDF, and Copy as HTML.
-- [ ] Open `.md` and `.markdown` files via Explorer *"Open with"* and double-click (after setting default in Windows Settings).
-- [ ] Click **Settings → Open Default apps** — verify Windows 11 opens straight to LightMarkdownWriter's Default Apps page.
-- [ ] Confirm **Register / Remove** buttons and **Check for updates** are hidden/disabled in Settings, and no GitHub network call is made on startup.
+- [x] Install with `./store/build-msix.ps1 -Install` (Developer Mode, no certificate). The unsigned `.msix` can't be double-clicked; see Status.
+- [x] Launch from Start (listed as "Light Markdown Writer"). Still to look at closely: the title bar and taskbar icons, Mica, and light/dark theme.
+- [~] Editor + WebView2 live preview work. Before submitting, go through each feature once: GFM tables, alerts, KaTeX math, Mermaid diagram, highlight.js copy button, two-way scroll sync.
+- [x] Export PDF and Copy as HTML (Export HTML uses the same path).
+- [~] Explorer *"Open with"* lists Light Markdown Writer for `.md`. Still to check: `.markdown`, and double-click after making it the default.
+- [x] Click **Settings → Open Default apps** — verify Windows 11 opens straight to LightMarkdownWriter's Default Apps page.
+- [x] Confirm **Register / Remove** buttons and **Check for updates** are hidden in Settings. No GitHub call: `UpdateService` returns before any request when packaged (covered by a test).
 - [ ] Double-click a second `.md` file while running — verify single-instance opens a new tab and focuses the existing window.
-- [ ] Close with unsaved text and reopen — verify session/backup restore works.
-- [ ] Run **Windows App Certification Kit (WACK)** against the installed package and confirm all tests pass.
+- [~] Close and reopen: the session was restored and saved (2026-11-28). Still to do: the same with unsaved text.
+- [x] Run **Windows App Certification Kit (WACK)** against the installed package (2026-11-28). See "WACK results" below.
 - [ ] Click **Settings → Buy me a coffee** and verify it opens the page in the default browser.
 - [ ] Install the Inno Setup build first, then the Store build (and the other way round). Note whether tabs and settings carry over (see 2.5).
 - [ ] Uninstall and verify Start menu entry and `.md` *"Open with"* entry are cleanly removed.
 
 ---
+
+### WACK results (2026-11-28)
+
+Run from an admin PowerShell against the `-Install` copy:
+
+```powershell
+& "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" reset
+& "C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test -packagefullname 57690riechelmann.LightMarkdownWriter_1.2.0.0_x64__gvpnmk4ykwk7y -reportoutputpath C:\Git\LightMarkdownWriter\artifacts\store\wack-report.xml
+```
+
+The overall result was **WARNING** (not failed). 21 tests passed.
+- **Blocked executables: FAIL, but optional** (`OPTIONAL="TRUE"`). It flags any mention of `cmd`, `reg`, `bash` and so on inside the .NET, WPF, AvalonEdit and Markdig DLLs, and every `Process.Start`. That's a known false alarm for full-trust desktop apps and doesn't block certification. The app's own `Process.Start` calls only open links, folders and Settings pages, through the shell.
+- **DPI awareness: WARNING, fixed.** The exe had no per-monitor DPI declaration. `src/LightMarkdownWriter/app.manifest` now declares PerMonitorV2. After the change, Windows reports the running process as PerMonitorV2, and the window renders correctly.
+- **To do:** rerun WACK once before submitting, to confirm the DPI warning is gone.
 
 ## Phase 5 — Store Listing Assets & Privacy Policy
 

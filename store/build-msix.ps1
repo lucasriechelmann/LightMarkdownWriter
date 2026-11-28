@@ -3,7 +3,8 @@
   Builds the Microsoft Store package: artifacts/store/LightMarkdownWriter-<version>-x64.msix.
   Runs the tests, publishes self-contained (win-x64-store), stages the files with the logos and the filled-in
   manifest, indexes the logos (resources.pri) and packs with makeappx. Partner Center signs the upload; there's
-  nothing to sign here.
+  nothing to sign here. So the .msix itself is unsigned and won't install by double-click (App Installer says
+  0x800B010A, "publisher certificate could not be verified"). That's expected: test with -Install instead.
 
 .PARAMETER Install
   Also install the staged folder for testing (Add-AppxPackage -Register). Needs Developer Mode, needs no
@@ -113,6 +114,7 @@ $msix = Join-Path $outputDir "LightMarkdownWriter-$version-x64.msix"
 & $makeappx pack /d $stageDir /p $msix /o | Out-Null
 if ($LASTEXITCODE) { throw 'makeappx pack failed' }
 "wrote $msix ($([Math]::Round((Get-Item $msix).Length / 1MB, 1)) MB, version $packageVersion)"
+'This .msix is unsigned, for upload to Partner Center (which signs it). To try it on this PC, use -Install.'
 
 if ($Install) {
     Write-Host 'Installing the staged folder for testing...'

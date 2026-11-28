@@ -429,6 +429,8 @@ The gaps you notice in the first hour of use, plus the safety net for the "never
     - **One build, decided at runtime.** `PackageIdentity.IsPackaged` (one kernel32 call) switches the Store-only behaviour, so there's no second build configuration and no `#if`.
     - **No `.wapproj`.** `makeappx` packs the publish folder directly, so the solution stays SDK-style and builds without Visual Studio's packaging workload.
     - **Not single-file in the package.** MSIX already compresses the files, and a single-file bundle would extract the WebView2 loader on every start.
+    - **app.manifest with PerMonitorV2 DPI awareness** (for all builds, not just the Store one). The certification kit warns without it, and per-monitor v2 keeps text sharp when a window moves between screens with different scaling. No other manifest settings were added.
+    - **The kit's "Blocked executables" result is accepted.** That test is optional and flags framework DLLs that merely mention `cmd` or `reg`.
     - **Logos are drawn, not scaled.** `store/make-store-assets.ps1` dot-sources `tools/make-icon.ps1` and draws each size, so small logos stay sharp.
 - [x] **13.8 Sponsor link** (S, `.github/FUNDING.yml`, Settings → About, README, site footer).
   - Points to https://buymeacoffee.com/lucasriechelmann.

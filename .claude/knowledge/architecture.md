@@ -161,6 +161,8 @@ The third, `win-x64-store.pubxml`, is for the Microsoft Store. It's self-contain
 
 - **Identity** comes from `store/identity.json`, which holds `IdentityName`, `Publisher` and `PublisherDisplayName` from Partner Center → Product identity. Without that file the script uses a development identity (`LightMarkdownWriter.Dev`), which is fine for `-Install` but not for upload. The file also records `PackageFamilyName` and `StoreId`. The script recomputes the family name from Name + Publisher (SHA-256, Crockford base-32) and stops on a mismatch, which catches a mistyped Publisher.
 - **Version** is `<Version>` plus `.0`. The Store reserves the 4th part.
+- **DPI:** `src/LightMarkdownWriter/app.manifest` (the csproj's `ApplicationManifest`, so every build has it) declares PerMonitorV2 DPI awareness. The certification kit checks the exe for it.
+- **Certification kit:** run `appcert.exe test -packagefullname <full name>` against the `-Install` copy from an admin shell. Testing the `.msix` file would make the kit install it, which fails because the file is unsigned. The optional "Blocked executables" test always fails on framework DLLs, and that's accepted.
 - **`resources.pri` is required.** The logos use `scale-` and `targetsize-` names, which Windows resolves only through it.
 - **Nothing is signed locally.** Partner Center signs the upload. `-Install` registers the staged folder (`Add-AppxPackage -Register`), which needs Developer Mode but no certificate.
 - **App data:** a packaged app writes to an existing `%LOCALAPPDATA%\LightMarkdownWriter\` in place.
