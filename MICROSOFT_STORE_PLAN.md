@@ -12,7 +12,7 @@ Goal: Publish **LightMarkdownWriter** for free on the Microsoft Store as an **MS
 | 2. Code changes | **Done:** 2.1–2.3 and 2.6. 2.4 and 2.5 were partly checked with a Developer Mode install. |
 | 3. Packaging | **Done:** `win-x64-store.pubxml`, `store/AppxManifest.xml`, `store/Assets/` (18 logos), `store/build-msix.ps1`. |
 | 4. Testing | **Partly done** (manual checks on 2026-11-28 passed: install, Start, preview, PDF/HTML, Open with, Default apps, Settings). The app installs and launches from Start, restores the session, and Settings shows the Store-only version (no Updates, no Register/Remove, "(Microsoft Store)" in About). WACK: warning only (an optional test plus DPI, which is now fixed). The rest of the checklist is open. |
-| 5. Listing and privacy | To do. |
+| 5. Listing and privacy | **Mostly done.** `docs/privacy.html` (live once pushed, linked from the site footer) and every listing field, the IARC answers and the certification notes are in `store/listing.md`. Still to do: **screenshots**. |
 | 6. Submission | To do. |
 
 Build and install for testing: `./store/build-msix.ps1 -Install`. Don't double-click the `.msix`: it's unsigned on purpose (Partner Center signs it), so App Installer refuses it with 0x800B010A. `-Install` registers the staged folder instead, which needs Developer Mode but no certificate. Remove: `Get-AppxPackage *LightMarkdownWriter* | Remove-AppxPackage`.

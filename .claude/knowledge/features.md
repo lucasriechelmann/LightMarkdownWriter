@@ -42,7 +42,7 @@ Each feature, in user terms, with the code that owns it. Folder-level ownership 
 | **Packaging and icon** | One portable exe; the "MD" app icon | `Properties/PublishProfiles/win-x64.pubxml`, `Services/PreviewAssets.cs`, `Assets/app.ico` (from `tools/make-icon.ps1`) |
 | **Installer** | Per-user setup with .NET bundled: Start-menu entry, uninstaller, optional `.md` association (default when none is set), and a shortcut to Default apps | `installer/` (`LightMarkdownWriter.iss`, `build-installer.ps1`), `Properties/PublishProfiles/win-x64-installer.pubxml` |
 | **Microsoft Store build** | MSIX package with Start logos and `.md`/`.markdown` associations; no update check, and Settings adapted | `store/` (`AppxManifest.xml`, `build-msix.ps1`, `make-store-assets.ps1`, `Assets/`), `Services/PackageIdentity.cs`, `Properties/PublishProfiles/win-x64-store.pubxml` |
-| **Website** | Landing page with the interactive split-view demo, features, shortcuts and install steps | `docs/index.html` (GitHub Pages from `main` `/docs`) |
+| **Website** | Landing page with the interactive split-view demo, features, shortcuts and install steps; a privacy policy page (the Store listing links to it) | `docs/index.html`, `docs/privacy.html` (GitHub Pages from `main` `/docs`) |
 
 ## Planned features
 

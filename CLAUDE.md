@@ -13,10 +13,10 @@ A light markdown editor for Windows with a live, GitHub-style preview. It's desi
 |---|---|
 | `src/LightMarkdownWriter/` | The app (WinExe). Everything runs in this one project. |
 | `tests/LightMarkdownWriter.Tests/` | xUnit tests for non-UI logic. It references the app project and targets `net10.0-windows` with WPF. |
-| `docs/` | GitHub Pages site (`index.html`, favicon, README screenshot). Served from `main` `/docs`. |
+| `docs/` | GitHub Pages site (`index.html`, `privacy.html`, favicon, README screenshot). Served from `main` `/docs`. Keep `privacy.html` true to what the app does: it's the Store's privacy policy URL. |
 | `tools/make-icon.ps1` | Regenerates `src/LightMarkdownWriter/Assets/app.ico` and the 16–256 px sizes. |
 | `installer/` | Inno Setup 6 script and `build-installer.ps1`, for a per-user installer with .NET bundled. |
-| `store/` | Microsoft Store (MSIX) build: `AppxManifest.xml` template, logos in `Assets/` (from `make-store-assets.ps1`), `build-msix.ps1`. Plan and status: `MICROSOFT_STORE_PLAN.md`. |
+| `store/` | Microsoft Store (MSIX) build: `AppxManifest.xml` template, logos in `Assets/` (from `make-store-assets.ps1`), `build-msix.ps1`, and the Partner Center listing text in `listing.md`. Plan and status: `MICROSOFT_STORE_PLAN.md`. |
 | `.github/workflows/release.yml` | Builds a **draft** GitHub release (tests, both exes, SHA256SUMS, attestations) when a `v*` tag is pushed. First tag run (v1.2.0) stopped at the version check; see PLAN 13.1. |
 | `PLAN.md` | **Design log.** The original plan plus the reasons behind non-obvious decisions. Keep it, and add new decisions to it. |
 
