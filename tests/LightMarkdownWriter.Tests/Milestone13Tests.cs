@@ -88,6 +88,18 @@ public sealed class Milestone13Tests
         Assert.Null(await UpdateService.CheckAsync(new AppSettings(), Current, rateLimited, Now));
     }
 
+    [Fact]
+    public async Task Store_build_never_asks_github()
+    {
+        var github = Release("v9.0.0");
+        Assert.Null(await UpdateService.CheckAsync(new AppSettings(), Current, github, Now, packaged: true));
+        Assert.Equal(0, github.Calls);
+        Assert.NotNull(await UpdateService.CheckAsync(new AppSettings(), Current, github, Now, packaged: false));
+    }
+
+    [Fact]
+    public void Test_process_is_not_packaged() => Assert.False(PackageIdentity.IsPackaged);
+
     [Theory]
     [InlineData("""{"tag_name":"v2.0.0","draft":true}""")]
     [InlineData("""{"tag_name":"v2.0.0","prerelease":true}""")]

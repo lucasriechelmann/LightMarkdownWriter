@@ -11,6 +11,9 @@ public enum AssociationState { NotRegistered, Registered, RegisteredElsewhere }
 /// Registers the app for .md/.markdown under HKCU (no admin rights): a ProgId, "Open with" entries, and
 /// Capabilities so it appears in Settings → Default apps. Windows 11 doesn't let apps make themselves the
 /// default, so the user picks it there (<see cref="OpenDefaultAppsSettings"/>).
+/// In the Store (MSIX) build the package manifest declares the associations and Windows adds and removes them on
+/// install and uninstall, so <see cref="Register"/> and <see cref="Unregister"/> do nothing there (HKCU writes from
+/// a package are virtualized and Explorer would never see them).
 /// </summary>
 public sealed class FileAssociationService
 {
@@ -23,14 +26,22 @@ public sealed class FileAssociationService
     private readonly bool _notifyShell;
 
     private readonly bool _isRealRoot; // false in tests (scratch key): never read the real machine/user state
+    private readonly string? _packageAumid; // set in the Store build
 
-    public FileAssociationService(RegistryKey? softwareRoot = null, string? exePath = null, bool notifyShell = true)
+    /// <param name="packageAumid">The package's AUMID when packaged. Defaults to <see cref="PackageIdentity"/> for the
+    /// real registry; tests pass it to play the Store build.</param>
+    public FileAssociationService(RegistryKey? softwareRoot = null, string? exePath = null, bool notifyShell = true,
+                                  string? packageAumid = null)
     {
         _isRealRoot = softwareRoot is null;
         _softwareRoot = softwareRoot ?? Registry.CurrentUser.CreateSubKey("Software");
         _exePath = exePath ?? Environment.ProcessPath ?? throw new InvalidOperationException("Unknown executable path.");
         _notifyShell = notifyShell;
+        _packageAumid = packageAumid ?? (_isRealRoot ? PackageIdentity.ApplicationUserModelId : null);
     }
+
+    /// <summary>True in the Store build: Windows owns the associations, from the package manifest.</summary>
+    public bool IsPackaged => _packageAumid is not null;
 
     private string OpenCommand => $"\"{_exePath}\" \"%1\"";
     private string ExeName => Path.GetFileName(_exePath);
@@ -48,6 +59,7 @@ public sealed class FileAssociationService
 
     public void Register()
     {
+        if (IsPackaged) return;
         using var classes = _softwareRoot.CreateSubKey("Classes");
 
         using (var progId = classes.CreateSubKey(ProgId))
@@ -97,6 +109,7 @@ public sealed class FileAssociationService
 
     public void Unregister()
     {
+        if (IsPackaged) return;
         using (var classes = _softwareRoot.OpenSubKey("Classes", writable: true))
         {
             if (classes is not null)
@@ -126,19 +139,25 @@ public sealed class FileAssociationService
 
     /// <summary>
     /// True when double-clicking a .md file opens this app: either the user picked it in Windows (UserChoice),
-    /// or there's no UserChoice and the per-user default is our ProgId.
+    /// or there's no UserChoice and the per-user default is ours. Everything is read under the root, which is
+    /// HKCU\Software for real and a scratch key in tests, so tests never see the user's own choice.
     /// </summary>
     public bool IsDefaultForMarkdown()
     {
-        if (_isRealRoot)
-        {
-            using var choice = Registry.CurrentUser.OpenSubKey(
-                @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.md\UserChoice");
-            if (choice?.GetValue("ProgId") is string chosen)
-                return chosen == ProgId || chosen.EndsWith(ExeName, StringComparison.OrdinalIgnoreCase);
-        }
+        using var choice = _softwareRoot.OpenSubKey(@"Microsoft\Windows\CurrentVersion\Explorer\FileExts\.md\UserChoice");
+        if (choice?.GetValue("ProgId") is string chosen) return IsOurProgId(chosen);
         using var extension = _softwareRoot.OpenSubKey(@"Classes\.md");
-        return extension?.GetValue("") as string == ProgId;
+        return extension?.GetValue("") is string progId && IsOurProgId(progId);
+    }
+
+    private bool IsOurProgId(string progId)
+    {
+        if (_packageAumid is null)
+            return progId == ProgId || progId.EndsWith(ExeName, StringComparison.OrdinalIgnoreCase);
+
+        // A package's ProgIds are "AppX" + a hash; their Application key names the app they belong to.
+        using var application = _softwareRoot.OpenSubKey($@"Classes\{progId}\Application");
+        return string.Equals(application?.GetValue("AppUserModelID") as string, _packageAumid, StringComparison.OrdinalIgnoreCase);
     }
 
     // In tests the root is a scratch key, so the machine-wide registry must not influence the result.
@@ -154,13 +173,18 @@ public sealed class FileAssociationService
     {
         try
         {
-            Process.Start(new ProcessStartInfo($"ms-settings:defaultapps?registeredAppUser={AppName}") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(DefaultAppsUri(PackageIdentity.ApplicationUserModelId)) { UseShellExecute = true });
         }
         catch (System.ComponentModel.Win32Exception)
         {
             Process.Start(new ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
         }
     }
+
+    /// <summary>The Default apps page for this app: by AUMID in the Store build, by registered name otherwise.</summary>
+    public static string DefaultAppsUri(string? packageAumid) => packageAumid is null
+        ? $"ms-settings:defaultapps?registeredAppUser={AppName}"
+        : $"ms-settings:defaultapps?registeredAUMID={Uri.EscapeDataString(packageAumid)}";
 
     private void NotifyShell()
     {

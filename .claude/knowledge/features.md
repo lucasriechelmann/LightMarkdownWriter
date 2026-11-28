@@ -37,10 +37,11 @@ Each feature, in user terms, with the code that owns it. Folder-level ownership 
 | **Settings** | Theme, font, size, word wrap, line numbers, close brackets and quotes, check for updates, applied live (Ctrl+,); About, plus a "Buy me a coffee" support link |
 | **Update check** | Once a day, a "Version X available" button in the command bar when GitHub has a newer release; opens the download page | `Services/UpdateService.cs`, `MainWindow` (update check section) |
 | **Accessibility** | Every button and input has a name screen readers can read; a test enforces it for all XAML | `AutomationProperties.Name` in the XAML, `tests/.../Milestone12Tests.cs` | `Services/SettingsService.cs`, `Views/SettingsWindow.*` |
-| **File association** | Register or remove "Open with" for `.md` and `.markdown`; open Default apps | `Services/FileAssociationService.cs`, the Files section of `SettingsWindow` |
+| **File association** | Register or remove "Open with" for `.md` and `.markdown`; open Default apps. The Store build declares the associations in its manifest instead, and only shows the status and the Default apps button | `Services/FileAssociationService.cs`, the Files section of `SettingsWindow`, `store/AppxManifest.xml` |
 | **Keyboard while the preview has focus** | Every app shortcut still works | `MainWindow.OnPreviewKeyDown` |
 | **Packaging and icon** | One portable exe; the "MD" app icon | `Properties/PublishProfiles/win-x64.pubxml`, `Services/PreviewAssets.cs`, `Assets/app.ico` (from `tools/make-icon.ps1`) |
 | **Installer** | Per-user setup with .NET bundled: Start-menu entry, uninstaller, optional `.md` association (default when none is set), and a shortcut to Default apps | `installer/` (`LightMarkdownWriter.iss`, `build-installer.ps1`), `Properties/PublishProfiles/win-x64-installer.pubxml` |
+| **Microsoft Store build** | MSIX package with Start logos and `.md`/`.markdown` associations; no update check, and Settings adapted | `store/` (`AppxManifest.xml`, `build-msix.ps1`, `make-store-assets.ps1`, `Assets/`), `Services/PackageIdentity.cs`, `Properties/PublishProfiles/win-x64-store.pubxml` |
 | **Website** | Landing page with the interactive split-view demo, features, shortcuts and install steps | `docs/index.html` (GitHub Pages from `main` `/docs`) |
 
 ## Planned features

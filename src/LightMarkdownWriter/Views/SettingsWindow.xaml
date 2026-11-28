@@ -115,7 +115,7 @@
                             <TextBlock x:Name="AssociationStatus" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </ui:CardControl.Header>
-                    <StackPanel Orientation="Horizontal">
+                    <StackPanel x:Name="RegisterButtons" Orientation="Horizontal">
                         <ui:Button x:Name="RegisterButton" Content="Register" Appearance="Primary" Click="OnRegisterClick" />
                         <ui:Button x:Name="UnregisterButton" Content="Remove" Margin="8,0,0,0" Click="OnUnregisterClick" />
                     </StackPanel>
@@ -124,7 +124,7 @@
                     <ui:CardControl.Header>
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Make it the default for .md files" />
-                            <TextBlock Style="{StaticResource CardDescription}"
+                            <TextBlock x:Name="DefaultAppsHint" Style="{StaticResource CardDescription}"
                                        Text="Windows lets only you choose default apps. Register first, then pick LightMarkdownWriter in Settings." />
                         </StackPanel>
                     </ui:CardControl.Header>
@@ -132,8 +132,8 @@
                 </ui:CardControl>
 
                 <!-- Updates -->
-                <TextBlock Style="{StaticResource SectionHeader}" Text="Updates" />
-                <ui:CardControl Icon="{ui:SymbolIcon ArrowSync24}">
+                <TextBlock x:Name="UpdatesHeader" Style="{StaticResource SectionHeader}" Text="Updates" />
+                <ui:CardControl x:Name="UpdatesCard" Icon="{ui:SymbolIcon ArrowSync24}">
                     <ui:CardControl.Header>
                         <StackPanel>
                             <TextBlock Style="{StaticResource CardTitle}" Text="Check for updates" />

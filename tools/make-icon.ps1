@@ -38,6 +38,9 @@ function New-Tile([int]$s) {
     return $bmp
 }
 
+# Dot-sourced without -Out (store/make-store-assets.ps1): only define New-Tile.
+if (-not $Out) { return }
+
 $pngs = foreach ($s in $sizes) {
     $bmp = New-Tile $s
     $ms = New-Object System.IO.MemoryStream; $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()

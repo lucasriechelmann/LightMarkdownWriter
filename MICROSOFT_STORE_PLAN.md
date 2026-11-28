@@ -4,6 +4,19 @@ Goal: Publish **LightMarkdownWriter** for free on the Microsoft Store as an **MS
 
 > **Why MSIX (not the Inno Setup `.exe`):** Submitting a raw Win32 `.exe` installer to the Store requires purchasing a commercial Authenticode code-signing certificate. Submitting an **MSIX** package lets Microsoft sign it automatically for free during certification.
 
+## Status (2026-11-28)
+
+| Phase | State |
+|---|---|
+| 1. Partner Center | **To do (you).** Reserve the name, then copy the three identity values into `store/identity.json`. |
+| 2. Code changes | **Done:** 2.1–2.3 and 2.6. 2.4 and 2.5 were partly checked with a Developer Mode install. |
+| 3. Packaging | **Done:** `win-x64-store.pubxml`, `store/AppxManifest.xml`, `store/Assets/` (18 logos), `store/build-msix.ps1`. |
+| 4. Testing | **Partly done.** The app installs and launches from Start, restores the session, and Settings shows the Store-only version (no Updates, no Register/Remove, "(Microsoft Store)" in About). The rest of the checklist is open, including WACK. |
+| 5. Listing and privacy | To do. |
+| 6. Submission | To do. |
+
+Build and install for testing: `./store/build-msix.ps1 -Install`. Remove: `Get-AppxPackage *LightMarkdownWriter* | Remove-AppxPackage`.
+
 ---
 
 ## Phase 1 — Partner Center Setup
@@ -56,8 +69,8 @@ In MSIX, `.md` and `.markdown` associations are declared in `AppxManifest.xml` (
 
 ### 2.5 User data under MSIX (the "never lose user text" rule)
 `settings.json`, `session.json`, `backups\`, `recent.json` and `crash.log` all live in `%LOCALAPPDATA%\LightMarkdownWriter\` (`SettingsService`, `SessionService`, `RecentFilesService`, `CrashLog`). Under MSIX, new files there are redirected to the package's private `LocalCache`, which has two consequences:
-- **Uninstalling the Store app deletes the session and the backups of unsaved tabs.** The Inno Setup uninstaller deliberately keeps them (PLAN 13.6). Mention this in the Store description or FAQ, and check it in Phase 4.
-- **Switching from the installer or portable build to the Store build** may not carry the old tabs and settings over. Test both directions on one machine. If they don't carry over, either read the unredirected folder once on first run, or document it.
+- **Checked (2026-11-28, Developer Mode install):** when `%LOCALAPPDATA%\LightMarkdownWriter\` already exists, the packaged app reads **and writes** it in place. It restored the open tabs and saved `session.json` there, and nothing appeared under `Packages\<PFN>\LocalCache`. So moving from the installer or portable build to the Store build keeps tabs and settings, and uninstalling the Store app leaves that folder alone.
+- **Still to check:** on a PC that never had the folder, MSIX creates it privately, and **uninstalling the Store app deletes the session and the backups of unsaved tabs**. The Inno Setup uninstaller keeps them on purpose (PLAN 13.6). Confirm this on a clean user account or a VM, and mention it in the Store FAQ.
 - Changes here need a verified close-and-reopen run (CLAUDE.md rule).
 
 ### 2.6 Support link
@@ -81,7 +94,7 @@ Unlike `win-x64-installer.pubxml` (which uses single-file self-extract), MSIX al
 - `PublishDir = artifacts\store-publish\`
 
 ### 3.2 Generate MSIX visual assets (`store/Assets/`)
-Extend `tools/make-icon.ps1` (or add `store/make-store-assets.ps1`) to render clean PNGs from the app icon design:
+Done in `store/make-store-assets.ps1`, which draws every size with `New-Tile` from `tools/make-icon.ps1`. The originally planned list:
 - `StoreLogo.png` (50×50, plus `scale-200` 100×100)
 - `Square44x44Logo.png` (44×44, plus `scale-200` 88×88, `targetsize-24_altform-unplated` 24×24, `targetsize-48_altform-unplated` 48×48)
 - `Square150x150Logo.png` (150×150, plus `scale-200` 300×300)

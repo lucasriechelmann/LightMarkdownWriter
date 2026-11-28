@@ -124,13 +124,19 @@ Vendored web libraries live in `src/LightMarkdownWriter/Assets/Preview/vendor/`,
 
 - **WebView2 Runtime:** comes with Windows 11. User data goes to `%LOCALAPPDATA%\LightMarkdownWriter\WebView2`. A missing runtime raises `WebView2RuntimeNotFoundException`, and the user sees an error.
 - **Single instance:** a mutex `Local\LightMarkdownWriter-{user}-{session}` plus a pipe `...-open` (`PipeOptions.CurrentUserOnly`). The sender resolves absolute paths and calls `AllowSetForegroundWindow`.
-- **Registry (HKCU only):** written by `FileAssociationService`, followed by `SHChangeNotify(SHCNE_ASSOCCHANGED)`. The Default apps page is opened with `ms-settings:defaultapps?registeredAppUser=LightMarkdownWriter`.
+- **Registry (HKCU only):** written by `FileAssociationService`, followed by `SHChangeNotify(SHCNE_ASSOCCHANGED)`. The Default apps page is opened with `ms-settings:defaultapps?registeredAppUser=LightMarkdownWriter`, or `?registeredAUMID=<AUMID>` in the Store build.
+- **Package identity:** `Services/PackageIdentity.cs` calls `GetCurrentApplicationUserModelId` (kernel32) once. `IsPackaged` is true only in the Store (MSIX) build. When it is:
+  - `UpdateService.CheckAsync` returns null without making a request.
+  - `FileAssociationService.Register` and `Unregister` do nothing, because the manifest declares the associations and HKCU writes from a package are virtualized.
+  - `IsDefaultForMarkdown` matches the chosen `AppX...` ProgId by its `Application\AppUserModelID`.
+  - Settings hides the Updates section and the Register/Remove buttons.
+  - Tests pass `packaged:` or `packageAumid:` instead.
 - **GitHub:** Releases host the exe, the installer and `SHA256SUMS.txt`; `.github/workflows/release.yml` builds them as a draft release on a `v*` tag (first run still pending, see PLAN 13.1). Pages serves `docs/`.
-- **GitHub API (the app's only network call):** `Services/UpdateService.cs` asks `api.github.com/repos/…/releases/latest` at most once a day, after the window loads, with a generic `User-Agent` and a 10 s timeout. Failures are silent. Off with `AppSettings.CheckForUpdates`. It only shows a button that opens the release page; nothing downloads by itself.
+- **GitHub API (the app's only network call):** `Services/UpdateService.cs` asks `api.github.com/repos/…/releases/latest` at most once a day, after the window loads, with a generic `User-Agent` and a 10 s timeout. Failures are silent. Off with `AppSettings.CheckForUpdates`, and always off in the Store build. It only shows a button that opens the release page; nothing downloads by itself.
 
 ## Packaging
 
-There are two publish profiles in `src/LightMarkdownWriter/Properties/PublishProfiles/`. Both are re-included by exceptions in `.gitignore`, which otherwise ignores `*.pubxml`.
+There are three publish profiles in `src/LightMarkdownWriter/Properties/PublishProfiles/`. All are re-included by exceptions in `.gitignore`, which otherwise ignores `*.pubxml`.
 
 | Setting | `win-x64.pubxml` (portable exe) | `win-x64-installer.pubxml` (for the installer) |
 |---|---|---|
@@ -141,6 +147,25 @@ There are two publish profiles in `src/LightMarkdownWriter/Properties/PublishPro
 | Satellite assemblies | English only (set in the csproj) | Same |
 | Output folder | `artifacts/publish/` (git-ignored) | `artifacts/installer-publish/` (git-ignored) |
 | Size | About 15 MB | 77 MB installed; 71.6 MB setup exe |
+
+The third, `win-x64-store.pubxml`, is for the Microsoft Store. It's self-contained and ReadyToRun like the installer, but **not single-file**, because MSIX already compresses the package and runs the files in place. Output goes to `artifacts/store-publish/`. The packed `.msix` is about 72 MB.
+
+## Microsoft Store (MSIX)
+
+`store/build-msix.ps1` runs these steps:
+1. Runs the tests.
+2. Publishes with `win-x64-store`.
+3. Copies the output, `LICENSE` and `store/Assets/` to `artifacts/msix-stage/`.
+4. Fills in `store/AppxManifest.xml`.
+5. Runs `makepri`, then `makeappx`.
+
+- **Identity** comes from `store/identity.json`, which holds `IdentityName`, `Publisher` and `PublisherDisplayName` from Partner Center → Product identity. Without that file the script uses a development identity (`LightMarkdownWriter.Dev`), which is fine for `-Install` but not for upload.
+- **Version** is `<Version>` plus `.0`. The Store reserves the 4th part.
+- **`resources.pri` is required.** The logos use `scale-` and `targetsize-` names, which Windows resolves only through it.
+- **Nothing is signed locally.** Partner Center signs the upload. `-Install` registers the staged folder (`Add-AppxPackage -Register`), which needs Developer Mode but no certificate.
+- **App data:** a packaged app writes to an existing `%LOCALAPPDATA%\LightMarkdownWriter\` in place.
+  - This was checked with a Developer Mode install. The session was restored and saved there, and nothing went to `Packages\<PFN>\LocalCache`. So someone moving from the installer to the Store build keeps their tabs.
+  - On a PC without that folder, MSIX creates it privately in `LocalCache`, and uninstalling the Store app deletes it.
 
 ## Installer
 

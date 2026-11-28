@@ -34,11 +34,14 @@ public static class UpdateService
 
     /// <summary>
     /// Checks for an update, using the result cached in the settings when the last check was less than a day ago.
-    /// Returns null when updates are off, nothing newer exists, or the check failed.
+    /// Returns null when updates are off, nothing newer exists, or the check failed. The Store (MSIX) build never
+    /// checks: the Store updates it, and Store policy forbids pointing users to updates elsewhere.
+    /// <paramref name="packaged"/> overrides <see cref="PackageIdentity.IsPackaged"/> for tests.
     /// </summary>
     public static async Task<UpdateInfo?> CheckAsync(AppSettings settings, Version current, HttpMessageHandler? handler = null,
-                                                     DateTimeOffset? now = null)
+                                                     DateTimeOffset? now = null, bool? packaged = null)
     {
+        if (packaged ?? PackageIdentity.IsPackaged) return null;
         if (!settings.CheckForUpdates) return null;
         var time = now ?? DateTimeOffset.UtcNow;
 

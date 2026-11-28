@@ -18,6 +18,7 @@ public partial class SettingsWindow : FluentWindow
 
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = $"LightMarkdownWriter {version?.ToString(3)}";
+        if (_associations.IsPackaged) AdaptForStoreBuild();
         UpdateAssociationStatus();
         Loaded += async (_, _) => FontCombo.ItemsSource = await Task.Run(MonospaceFonts);
     }
@@ -45,8 +46,29 @@ public partial class SettingsWindow : FluentWindow
         return [.. names];
     }
 
+    /// <summary>
+    /// The Store build: the Store installs updates (and its policy forbids pointing elsewhere), and Windows adds the
+    /// .md/.markdown associations from the package manifest, so the Updates section and Register/Remove go.
+    /// </summary>
+    private void AdaptForStoreBuild()
+    {
+        UpdatesHeader.Visibility = Visibility.Collapsed;
+        UpdatesCard.Visibility = Visibility.Collapsed;
+        RegisterButtons.Visibility = Visibility.Collapsed;
+        DefaultAppsHint.Text = "Windows lets only you choose default apps. Pick LightMarkdownWriter for .md and .markdown in Settings.";
+        VersionText.Text += " (Microsoft Store)";
+    }
+
     private void UpdateAssociationStatus()
     {
+        if (_associations.IsPackaged)
+        {
+            AssociationStatus.Text = _associations.IsDefaultForMarkdown()
+                ? "The default: double-clicking a .md file opens LightMarkdownWriter."
+                : "Windows added LightMarkdownWriter to \"Open with\" for .md and .markdown files. Use Open Default apps below to make it the default.";
+            return;
+        }
+
         var state = _associations.GetState();
         AssociationStatus.Text = state switch
         {

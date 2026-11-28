@@ -16,6 +16,7 @@ A light markdown editor for Windows with a live, GitHub-style preview. It's desi
 | `docs/` | GitHub Pages site (`index.html`, favicon, README screenshot). Served from `main` `/docs`. |
 | `tools/make-icon.ps1` | Regenerates `src/LightMarkdownWriter/Assets/app.ico` and the 16–256 px sizes. |
 | `installer/` | Inno Setup 6 script and `build-installer.ps1`, for a per-user installer with .NET bundled. |
+| `store/` | Microsoft Store (MSIX) build: `AppxManifest.xml` template, logos in `Assets/` (from `make-store-assets.ps1`), `build-msix.ps1`. Plan and status: `MICROSOFT_STORE_PLAN.md`. |
 | `.github/workflows/release.yml` | Builds a **draft** GitHub release (tests, both exes, SHA256SUMS, attestations) when a `v*` tag is pushed. First tag run (v1.2.0) stopped at the version check; see PLAN 13.1. |
 | `PLAN.md` | **Design log.** The original plan plus the reasons behind non-obvious decisions. Keep it, and add new decisions to it. |
 
@@ -64,6 +65,8 @@ dotnet run --project src/LightMarkdownWriter -- file.md   # --theme=light|dark|s
 The site links to `/releases/latest/download/LightMarkdownWriter-Setup.exe` (main button) and `.../LightMarkdownWriter.exe` (portable), so both assets must keep those exact file names.
 
 **Installer rules:** the installer's registry entries must mirror `Services/FileAssociationService.cs` (same keys and command format), so the in-app status stays right. Never change the `AppId` GUID in `installer/LightMarkdownWriter.iss`.
+
+**Store build:** `./store/build-msix.ps1` writes `artifacts/store/LightMarkdownWriter-<version>-x64.msix`. Add `-Install` to install it for testing (needs Developer Mode). Behaviour that differs in the Store build checks `PackageIdentity.IsPackaged`: there's no update check, and no Register/Remove for file associations (the manifest declares them). Store policy forbids pointing users to updates outside the Store, so keep it that way.
 
 **Git:** commit straight to `main` with Conventional Commits (`feat:`, `fix:`, `docs:`…). No Co-Authored-By trailers.
 

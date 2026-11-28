@@ -421,8 +421,15 @@ The gaps you notice in the first hour of use, plus the safety net for the "never
   - Mention "Windows 10 1809 or later" in the install section, to match the README.
   - *Done when:* the live site says it.
 
-- [ ] **13.7 Microsoft Store (MSIX)** (L, `Services/`, Settings, new `store/` folder). The full plan is in [MICROSOFT_STORE_PLAN.md](MICROSOFT_STORE_PLAN.md).
+- [~] **13.7 Microsoft Store (MSIX)** (L, `Services/`, Settings, `store/`). The full plan and its status are in [MICROSOFT_STORE_PLAN.md](MICROSOFT_STORE_PLAN.md).
   - *Done when:* the MSIX passes WACK, is certified, and the Store build makes no GitHub update check.
+  - **Status:** the code changes (phase 2) and the packaging (phase 3) are done, and a Developer Mode install works.
+    - Still to do: the Partner Center identity, WACK, the privacy page, screenshots and the submission.
+  - **Decisions:**
+    - **One build, decided at runtime.** `PackageIdentity.IsPackaged` (one kernel32 call) switches the Store-only behaviour, so there's no second build configuration and no `#if`.
+    - **No `.wapproj`.** `makeappx` packs the publish folder directly, so the solution stays SDK-style and builds without Visual Studio's packaging workload.
+    - **Not single-file in the package.** MSIX already compresses the files, and a single-file bundle would extract the WebView2 loader on every start.
+    - **Logos are drawn, not scaled.** `store/make-store-assets.ps1` dot-sources `tools/make-icon.ps1` and draws each size, so small logos stay sharp.
 - [x] **13.8 Sponsor link** (S, `.github/FUNDING.yml`, Settings → About, README, site footer).
   - Points to https://buymeacoffee.com/lucasriechelmann.
   - **Decisions:**

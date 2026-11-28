@@ -84,6 +84,63 @@ public sealed class FileAssociationServiceTests : IDisposable
         Assert.Equal(AssociationState.NotRegistered, Service().GetState());
     }
 
+    private const string Aumid = "Publisher.LightMarkdownWriter_abc123xyz!App";
+    private const string UserChoice = @"Microsoft\Windows\CurrentVersion\Explorer\FileExts\.md\UserChoice";
+
+    private FileAssociationService StoreService() => new(_root, ExePath, notifyShell: false, packageAumid: Aumid);
+
+    private void AddPackageProgId(string progId, string aumid)
+    {
+        using var app = _root.CreateSubKey($@"Classes\{progId}\Application");
+        app.SetValue("AppUserModelID", aumid);
+    }
+
+    [Fact]
+    public void Store_build_never_writes_associations()
+    {
+        var store = StoreService();
+        Assert.True(store.IsPackaged);
+        store.Register();
+        Assert.Null(_root.OpenSubKey("Classes"));
+        Assert.Null(_root.OpenSubKey("RegisteredApplications"));
+        store.Unregister(); // harmless too
+        Assert.False(Service().IsPackaged);
+    }
+
+    [Fact]
+    public void Store_build_is_default_only_when_the_chosen_appx_progid_is_this_package()
+    {
+        AddPackageProgId("AppXours", Aumid);
+        AddPackageProgId("AppXother", "Someone.OtherEditor_zzz!App");
+        Assert.False(StoreService().IsDefaultForMarkdown()); // nothing chosen yet
+
+        using (var choice = _root.CreateSubKey(UserChoice)) choice.SetValue("ProgId", "AppXother");
+        Assert.False(StoreService().IsDefaultForMarkdown());
+
+        using (var choice = _root.CreateSubKey(UserChoice)) choice.SetValue("ProgId", "AppXours");
+        Assert.True(StoreService().IsDefaultForMarkdown());
+        Assert.False(Service().IsDefaultForMarkdown()); // the unpackaged build doesn't claim the package's ProgId
+    }
+
+    [Fact]
+    public void User_choice_decides_for_the_unpackaged_build()
+    {
+        Service().Register();
+        using (var choice = _root.CreateSubKey(UserChoice)) choice.SetValue("ProgId", "OtherEditor.md");
+        Assert.False(Service().IsDefaultForMarkdown()); // the user's pick wins over our per-user default
+
+        using (var choice = _root.CreateSubKey(UserChoice)) choice.SetValue("ProgId", FileAssociationService.ProgId);
+        Assert.True(Service().IsDefaultForMarkdown());
+    }
+
+    [Fact]
+    public void Default_apps_link_uses_the_aumid_when_packaged()
+    {
+        Assert.Equal("ms-settings:defaultapps?registeredAppUser=LightMarkdownWriter", FileAssociationService.DefaultAppsUri(null));
+        Assert.Equal("ms-settings:defaultapps?registeredAUMID=Publisher.LightMarkdownWriter_abc123xyz%21App",
+                     FileAssociationService.DefaultAppsUri(Aumid));
+    }
+
     public void Dispose()
     {
         _root.Dispose();
