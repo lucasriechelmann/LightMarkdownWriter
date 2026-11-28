@@ -12,8 +12,8 @@ Goal: Publish **LightMarkdownWriter** for free on the Microsoft Store as an **MS
 | 2. Code changes | **Done:** 2.1–2.3 and 2.6. 2.4 and 2.5 were partly checked with a Developer Mode install. |
 | 3. Packaging | **Done:** `win-x64-store.pubxml`, `store/AppxManifest.xml`, `store/Assets/` (18 logos), `store/build-msix.ps1`. |
 | 4. Testing | **Partly done** (manual checks on 2026-11-28 passed: install, Start, preview, PDF/HTML, Open with, Default apps, Settings). The app installs and launches from Start, restores the session, and Settings shows the Store-only version (no Updates, no Register/Remove, "(Microsoft Store)" in About). WACK: warning only (an optional test plus DPI, which is now fixed). The rest of the checklist is open. |
-| 5. Listing and privacy | **Mostly done.** `docs/privacy.html` (live once pushed, linked from the site footer) and every listing field, the IARC answers and the certification notes are in `store/listing.md`. Still to do: **screenshots**. |
-| 6. Submission | To do. |
+| 5. Listing and privacy | **Done.** `docs/privacy.html` is live. The listing (text from `store/listing.md`, four captioned screenshots from `store/screenshots/`), the IARC rating (3+), the privacy URL, the runFullTrust justification and the certification notes are all filled in Partner Center. |
+| 6. Submission | **Submitted 2026-11-28: in certification.** Package 1.2.1.0, the Mermaid fix's rebuild. 1.2.0.0 couldn't be replaced in the draft with a different build of the same version, so the app moved to 1.2.1. Publishes automatically once certified. |
 
 Build and install for testing: `./store/build-msix.ps1 -Install`. Don't double-click the `.msix`: it's unsigned on purpose (Partner Center signs it), so App Installer refuses it with 0x800B010A. `-Install` registers the staged folder instead, which needs Developer Mode but no certificate. Remove: `Get-AppxPackage *LightMarkdownWriter* | Remove-AppxPackage`.
 

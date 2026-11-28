@@ -16,8 +16,7 @@ public sealed class RecentFilesService
 
     public RecentFilesService(string? file = null)
     {
-        _file = file ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LightMarkdownWriter", "recent.json");
+        _file = file ?? Path.Combine(AppPaths.DataFolder, "recent.json");
         _items = Load(_file);
     }
 

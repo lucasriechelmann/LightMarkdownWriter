@@ -9,7 +9,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <!-- Per-monitor v2 DPI awareness (the Store's certification kit checks the exe for it). -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Product>LightMarkdownWriter</Product>
     <Description>A light markdown editor with live preview.</Description>
     <Copyright>MIT License</Copyright>

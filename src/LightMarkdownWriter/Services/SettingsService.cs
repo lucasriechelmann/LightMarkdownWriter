@@ -79,8 +79,7 @@ public sealed class SettingsService
         Converters = { new JsonStringEnumConverter() },
     };
 
-    private readonly string _file = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LightMarkdownWriter", "settings.json");
+    private readonly string _file = Path.Combine(AppPaths.DataFolder, "settings.json");
 
     public AppSettings Load()
     {

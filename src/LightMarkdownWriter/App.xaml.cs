@@ -57,8 +57,11 @@ public partial class App : Application
         var sessionService = new SessionService();
         var session = sessionService.Load();
         var recentFiles = new RecentFilesService();
-        recentFiles.Changed += (_, _) => TaskbarJumpList.Update(recentFiles.Existing);
-        TaskbarJumpList.Update(recentFiles.Existing);
+        if (!AppPaths.IsOverridden) // a throwaway data folder mustn't replace the real installation's jump list
+        {
+            recentFiles.Changed += (_, _) => TaskbarJumpList.Update(recentFiles.Existing);
+            TaskbarJumpList.Update(recentFiles.Existing);
+        }
 
         var viewModel = new MainViewModel(new DialogService(), files, sessionService, session, recentFiles);
         var window = new MainWindow(viewModel, settings, themeOverride, session);

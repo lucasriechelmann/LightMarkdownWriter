@@ -45,6 +45,8 @@ Each pattern below names a real file to copy from.
 - **Writes are atomic:** temp file, then `File.Move(..., overwrite: true)`. Reference: `SessionService.WriteAtomic`.
 - **Reading user files** uses `FileShare.ReadWrite | FileShare.Delete`, with UTF-8 without BOM as the default encoding and BOM detection on. Keep the detected encoding for saving. Reference: `DocumentViewModel.ReadFile`.
 - **App data** lives under `%LOCALAPPDATA%\LightMarkdownWriter\`, as JSON via `System.Text.Json`.
+  - The path comes from `AppPaths.DataFolder` (`Services/AppPaths.cs`). Never build it by hand.
+  - Debug builds read `LMW_DATA_DIR` to use a throwaway folder instead, and then leave the taskbar jump list alone. Use it for clean-start checks and screenshots, so real tabs and backups are never touched.
 
 ## UI (Windows 11)
 
@@ -112,3 +114,13 @@ Each pattern below names a real file to copy from.
 - Inspect the preview with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` and Chrome DevTools Protocol `Runtime.evaluate`.
 - Capture windows with `PrintWindow` (`PW_RENDERFULLCONTENT`), so other windows on screen are never captured.
 - In PowerShell P/Invoke, pass `[NullString]::Value`, not `$null`, for a string that should be NULL.
+- **Claude's own shells run inside an MSIX container.** The Claude desktop app is a packaged app (`Claude_pzs8sxrjxfjjc`), so the shells it starts see a merged `%LOCALAPPDATA%`: Claude's private `Packages\Claude_…\LocalCache\Local` laid over the real folder.
+  - Renames, moves and writes there land in Claude's private copy, not in the folder the user's app uses. Reads can mix the two.
+  - **Never move or edit the user's app data from a shell to get a clean state.** Run a Debug build with `LMW_DATA_DIR` instead.
+  - Apps started with `shell:AppsFolder\…` (the installed MSIX) run in their own package and see the real folder.
+- **Driving the app without input:** UI Automation does it with no keystrokes.
+  - `InvokePattern`, `TogglePattern` and `SelectionItemPattern` work on buttons and view radios by name.
+  - `ValuePattern.SetValue` fills the find box (`FindBox`).
+  - `ScrollPattern.SetScrollPercent` scrolls the editor (scroll sync then moves the preview) or the preview in preview-only mode.
+  - Selecting an outline item through UI Automation does **not** navigate.
+  - Reference: the Store screenshots in `store/screenshots/` (see the Store plan).

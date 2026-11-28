@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
+using LightMarkdownWriter.Services;
 
 namespace LightMarkdownWriter.Views;
 
@@ -47,9 +48,7 @@ public partial class PreviewView : UserControl
     private async Task InitializeCoreAsync()
     {
         // Keep browser data out of the exe folder so the app also works from read-only locations.
-        var dataFolder = Path.Combine(
-            System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
-            "LightMarkdownWriter", "WebView2");
+        var dataFolder = Path.Combine(AppPaths.DataFolder, "WebView2");
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: dataFolder);
         await WebView.EnsureCoreWebView2Async(environment);
 

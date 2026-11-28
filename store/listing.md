@@ -101,6 +101,13 @@ markdown · markdown editor · markdown preview · md editor · github markdown 
 Leave empty: the Store's standard license applies, and the source code is MIT licensed.
 
 ### Screenshots
+Done: `store/screenshots/1-split-light.png`, `2-split-dark.png`, `3-outline-find-dark.png` and `4-preview-light.png` (1920×1080), uploaded with these captions:
+1. Write on the left, see the GitHub-style preview on the right as you type
+2. Dark theme, Mermaid diagrams and KaTeX math, all working offline
+3. Heading outline and find and replace
+4. Preview-only view for reading
+
+The original suggestions:
 Desktop, PNG, 1920×1080 (or at least 1366×768), 1 to 10 of them. Suggested order:
 1. Split view, light theme: a README-style document with a table, a code block and an alert (the hero image, like `docs/screenshot.png`)
 2. Split view, dark theme: a Mermaid diagram and KaTeX math

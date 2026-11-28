@@ -11,8 +11,7 @@ public static class CrashLog
 {
     private const long MaxBytes = 1024 * 1024; // roll over to crash.old.log beyond this
 
-    public static string FilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LightMarkdownWriter", "crash.log");
+    public static string FilePath { get; } = Path.Combine(AppPaths.DataFolder, "crash.log");
 
     public static void Write(string source, Exception exception)
     {

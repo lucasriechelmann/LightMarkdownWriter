@@ -45,7 +45,9 @@
     // Copy button on code blocks (not diagrams, not the front matter box). Copying goes through the app.
     function addCopyButtons(root) {
         root.querySelectorAll('pre').forEach((pre) => {
-            if (pre.closest('.front-matter') || pre.classList.contains('mermaid-error') || pre.querySelector('.copy-code')) return;
+            // Mermaid blocks are <pre class="mermaid"> until drawn: a button there would end up in the diagram source
+            // (renderDiagrams reads textContent) and show as an extra "Copy" node.
+            if (pre.closest('.front-matter, .mermaid') || pre.classList.contains('mermaid-error') || pre.querySelector('.copy-code')) return;
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'copy-code';
