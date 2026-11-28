@@ -8,7 +8,7 @@ Goal: Publish **LightMarkdownWriter** for free on the Microsoft Store as an **MS
 
 | Phase | State |
 |---|---|
-| 1. Partner Center | **To do (you).** Reserve the name, then copy the three identity values into `store/identity.json`. |
+| 1. Partner Center | **Done.** Name reserved: "Light Markdown Writer" (the manifest DisplayName matches it). The identity is in `store/identity.json`: Store ID `9NDKB7C5KLTW`, PFN `57690riechelmann.LightMarkdownWriter_gvpnmk4ykwk7y`. Still to set: pricing (Free) and markets. |
 | 2. Code changes | **Done:** 2.1–2.3 and 2.6. 2.4 and 2.5 were partly checked with a Developer Mode install. |
 | 3. Packaging | **Done:** `win-x64-store.pubxml`, `store/AppxManifest.xml`, `store/Assets/` (18 logos), `store/build-msix.ps1`. |
 | 4. Testing | **Partly done.** The app installs and launches from Start, restores the session, and Settings shows the Store-only version (no Updates, no Register/Remove, "(Microsoft Store)" in About). The rest of the checklist is open, including WACK. |

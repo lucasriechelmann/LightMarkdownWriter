@@ -14,7 +14,7 @@
   <Identity Name="$(IdentityName)" Publisher="$(Publisher)" Version="$(Version)" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>LightMarkdownWriter</DisplayName>
+    <DisplayName>Light Markdown Writer</DisplayName>
     <PublisherDisplayName>$(PublisherDisplayName)</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -31,7 +31,7 @@
   <Applications>
     <Application Id="App" Executable="LightMarkdownWriter.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="LightMarkdownWriter"
+        DisplayName="Light Markdown Writer"
         Description="A light markdown editor with a live, GitHub-style preview."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"

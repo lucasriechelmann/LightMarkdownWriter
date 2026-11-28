@@ -159,7 +159,7 @@ The third, `win-x64-store.pubxml`, is for the Microsoft Store. It's self-contain
 4. Fills in `store/AppxManifest.xml`.
 5. Runs `makepri`, then `makeappx`.
 
-- **Identity** comes from `store/identity.json`, which holds `IdentityName`, `Publisher` and `PublisherDisplayName` from Partner Center → Product identity. Without that file the script uses a development identity (`LightMarkdownWriter.Dev`), which is fine for `-Install` but not for upload.
+- **Identity** comes from `store/identity.json`, which holds `IdentityName`, `Publisher` and `PublisherDisplayName` from Partner Center → Product identity. Without that file the script uses a development identity (`LightMarkdownWriter.Dev`), which is fine for `-Install` but not for upload. The file also records `PackageFamilyName` and `StoreId`. The script recomputes the family name from Name + Publisher (SHA-256, Crockford base-32) and stops on a mismatch, which catches a mistyped Publisher.
 - **Version** is `<Version>` plus `.0`. The Store reserves the 4th part.
 - **`resources.pri` is required.** The logos use `scale-` and `targetsize-` names, which Windows resolves only through it.
 - **Nothing is signed locally.** Partner Center signs the upload. `-Install` registers the staged folder (`Add-AppxPackage -Register`), which needs Developer Mode but no certificate.

@@ -56,6 +56,21 @@ foreach ($field in 'IdentityName', 'Publisher', 'PublisherDisplayName') {
     if (-not $identity.$field) { throw "store/identity.json has no $field" }
 }
 
+# Windows derives the package family name from Name + a hash of Publisher: the first 8 bytes of SHA-256 over the
+# UTF-16LE publisher, written as 13 Crockford base-32 characters. Matching the PFN Partner Center shows catches
+# a mistyped Publisher before the upload does.
+function Get-PackageFamilyName([string]$name, [string]$publisher) {
+    $hash = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::Unicode.GetBytes($publisher))
+    $bits = -join ($hash[0..7] | ForEach-Object { [Convert]::ToString($_, 2).PadLeft(8, '0') }) + '0'
+    $alphabet = '0123456789abcdefghjkmnpqrstvwxyz'
+    $id = -join (0..12 | ForEach-Object { $alphabet[[Convert]::ToInt32($bits.Substring($_ * 5, 5), 2)] })
+    "${name}_$id"
+}
+$familyName = Get-PackageFamilyName $identity.IdentityName $identity.Publisher
+if ($identity.PackageFamilyName -and $identity.PackageFamilyName -ne $familyName) {
+    throw "store/identity.json: Name and Publisher give $familyName, but Partner Center says $($identity.PackageFamilyName). Recheck Publisher."
+}
+
 if (-not $SkipTests) {
     Write-Host 'Running tests...'
     dotnet test (Join-Path $root 'LightMarkdownWriter.slnx') --nologo
